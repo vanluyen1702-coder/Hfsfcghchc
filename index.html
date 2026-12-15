@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Art + Code + Lời Bài Hát (Bên Trái)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #07090f;
+      color: #e6edf3;
+      font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Thanh điều khiển trên cùng */
+    .topbar {
+      height: 46px;
+      padding: 0 16px;
+      background: #0d111a;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      z-index: 10;
+    }
+
+    .song-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .song-title {
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .song-artist {
+      color: #9aa5b1;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button {
+      background: #1b2334;
+      color: #f0f6fc;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    button:hover {
+      background: #28354e;
+    }
+
+    .time-badge {
+      color: #8b949e;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bố cục chính: Bên trái là Lời bài hát, Bên phải/Chính là Visual + Code như Video 1 */
+    .main-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(270px, 34%) 1fr;
+      height: calc(100vh - 46px);
+    }
+
+    /* Cột bên trái: Hiện lời bài hát */
+    .lyrics-panel {
+      background: linear-gradient(180deg, #0b0e17 0%, #090c14 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .lyrics-header {
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .lyrics-header h2 {
+      font-size: 16px;
+      color: #ffffff;
+      margin-bottom: 2px;
+    }
+
+    .lyrics-header p {
+      font-size: 12px;
+      color: #8b949e;
+    }
+
+    .lyrics-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 6px;
+      scroll-behavior: smooth;
+    }
+
+    .lyrics-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .lyrics-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+
+    .lyric-line {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: rgba(230, 237, 243, 0.45);
+      padding: 3px 8px;
+      border-radius: 5px;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .lyric-line:hover {
+      color: rgba(230, 237, 243, 0.8);
+    }
+
+    .lyric-line.active {
+      color: #ffffff;
+      font-weight: 600;
+      background: rgba(235, 64, 52, 0.16);
+      border-left: 3px solid #ff4d4d;
+      padding-left: 10px;
+    }
+
+    /* Khu vực bên phải: ASCII figure phía trên + Code cuộn phía dưới */
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+      background: #06080d;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ascii-stage {
+      position: relative;
+      flex: 1.15;
+      min-height: 52%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #asciiCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hud-left {
+      position: absolute;
+      left: 14px;
+      bottom: 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: rgba(220, 228, 238, 0.72);
+      pointer-events: none;
+    }
+
+    .hud-right {
+      position: absolute;
+      right: 14px;
+      top: 10px;
+      font-size: 11px;
+      color: rgba(220, 228, 238, 0.72);
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Thanh trạng thái tệp code */
+    .code-header {
+      height: 28px;
+      padding: 0 14px;
+      background: #0d121d;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #8b949e;
+    }
+
+    .code-file {
+      color: #79c0ff;
+    }
+
+    .code-fps {
+      color: #7ee787;
+    }
+
+    /* Khung mã nguồn cuộn kiểu Video 1 */
+    .code-box {
+      flex: 0.85;
+      min-height: 36%;
+      background: #080b12;
+      overflow: hidden;
+      padding: 10px 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      position: relative;
+    }
+
+    .code-stream {
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+    }
+
+    .code-line {
+      display: flex;
+      white-space: pre;
+    }
+
+    .ln {
+      width: 42px;
+      flex-shrink: 0;
+      color: #484f58;
+      user-select: none;
+      text-align: right;
+      padding-right: 12px;
+    }
+
+    .kw { color: #ff7b72; }
+    .fn { color: #d2a8ff; }
+    .str { color: #a5d6ff; }
+    .num { color: #79c0ff; }
+    .cm { color: #6e7681; }
+
+    @media (max-width: 820px) {
+      body {
+        overflow: auto;
+      }
+      .main-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: 42vh 58vh;
+        height: auto;
+      }
+      .lyrics-panel {
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Nếu có file MP3 riêng, bỏ comment và đặt tên file tương ứng -->
+  <!-- <audio id="bgMusic" src="de-danh-cho-em.mp3" preload="auto"></audio> -->
+
+  <header class="topbar">
+    <div class="song-meta">
+      <span class="song-title">để dành cho em</span>
+      <span class="song-artist">- Dangrangto</span>
+    </div>
+    <div class="controls">
+      <span class="time-badge" id="timeDisplay">00:00 / 00:50</span>
+      <button id="togglePlayBtn">Phát nhạc</button>
+      <button id="restartBtn">Chạy lại</button>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- LỜI BÀI HÁT Ở BÊN TRÁI -->
+    <aside class="lyrics-panel">
+      <div class="lyrics-header">
+        <h2>để dành cho em</h2>
+        <p>Dangrangto • Lời bài hát (bên trái)</p>
+      </div>
+      <div class="lyrics-scroll" id="lyricsScroll"></div>
+    </aside>
+
+    <!-- VISUAL ASCII + CODE CUỘN KIỂU VIDEO 1 -->
+    <section class="stage-panel">
+      <div class="ascii-stage">
+        <canvas id="asciiCanvas"></canvas>
+        <div class="hud-left" id="hudLeft">
+          <div>wind &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;00</div>
+          <div>petals &nbsp;&nbsp;260</div>
+          <div>letters &nbsp;7,320</div>
+        </div>
+        <div class="hud-right" id="hudRight">t 00.00s</div>
+      </div>
+
+      <div class="code-header">
+        <span class="code-file">malaria.py</span>
+        <span class="code-fps">running ~ 30 fps</span>
+      </div>
+
+      <div class="code-box" id="codeBox">
+        <div class="code-stream" id="codeStream"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DỮ LIỆU LỜI BÀI HÁT (ĐỒNG BỘ THEO GIÂY)
+    // =========================================================================
+    const lyricsData = [
+      { t: 0.5,  text: "Baby em đâu rồi, nhanh lên anh đang đợi." },
+      { t: 3.2,  text: "Anh solo với đời, biết bao nhiêu năm rời." },
+      { t: 5.8,  text: "Hôm nay anh đang ngầu, trông ăn chơi quá trời," },
+      { t: 8.2,  text: "trên con xe với tầu. Chỉ là mình chờ gặp cô bé" },
+      { t: 10.6, text: "nói câu xin chào, khóa trái tim anh lại," },
+      { t: 12.8, text: "xinh gái với đa tài. Nhóm nhóm bên anh hoài" },
+      { t: 15.2, text: "còn anh có huy chương vàng bộ môn nhắn tin siêu sàm." },
+      { t: 17.8, text: "Ngồi viết tiếp lên trang dài để duyên số ta an bài" },
+      { t: 20.2, text: "vì bên em anh lạc trong tình yêu mà không phải chơi vơi." },
+      { t: 22.8, text: "Ông trời xấu, em đi đâu sao mà giờ này mới tới." },
+      { t: 25.5, text: "Vậy cớ sao em phải chần chừ mãi để dựa đầu vào vai" },
+      { t: 28.0, text: "của một chàng đẹp trai. Mặc kệ sự sợ hãi" },
+      { t: 30.5, text: "everything will be alright baby." },
+      { t: 33.0, text: "Hoá ra em đây rồi. Nhớ cho dễ con tim" },
+      { t: 36.2, text: "chỉ sợ đánh mất. Bước ra từ trong," },
+      { t: 39.5, text: "những giấc mơ rồi lại hằn vào trí nhớ." },
+      { t: 43.5, text: "Đến bao giờ." }
+    ];
+
+    const lyricsScroll = document.getElementById("lyricsScroll");
+    const lineEls = lyricsData.map((item, idx) => {
+      const div = document.createElement("div");
+      div.className = "lyric-line";
+      div.textContent = item.text;
+      div.dataset.index = idx;
+      div.addEventListener("click", () => {
+        currentTimeSec = item.t;
+        updateLyrics(currentTimeSec, true);
+      });
+      lyricsScroll.appendChild(div);
+      return div;
+    });
+
+    let activeLyricIndex = -1;
+    function updateLyrics(sec, forceScroll = false) {
+      let idx = 0;
+      for (let i = 0; i < lyricsData.length; i++) {
+        if (sec >= lyricsData[i].t) idx = i;
+        else break;
+      }
+      if (idx !== activeLyricIndex || forceScroll) {
+        if (activeLyricIndex >= 0 && lineEls[activeLyricIndex]) {
+          lineEls[activeLyricIndex].classList.remove("active");
+        }
+        activeLyricIndex = idx;
+        const activeEl = lineEls[idx];
+        if (activeEl) {
+          activeEl.classList.add("active");
+          const targetTop =
+            activeEl.offsetTop - lyricsScroll.clientHeight * 0.35;
+          lyricsScroll.scrollTo({
+            top: Math.max(0, targetTop),
+            behavior: "smooth"
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 2. ÂM THANH NỀN (WEB AUDIO API SYNTH + HỖ TRỢ FILE MP3 NẾU CÓ)
+    // =========================================================================
+    const bgMusicEl = document.getElementById("bgMusic");
+    const togglePlayBtn = document.getElementById("togglePlayBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const timeDisplay = document.getElementById("timeDisplay");
+
+    let isPlaying = false;
+    let currentTimeSec = 0;
+    const totalDurationSec = 50.8;
+
+    let audioCtx = null;
+    let synthTimer = null;
+    let stepIdx = 0;
+
+    // Giai điệu nền lo-fi / synth nhẹ nhàng
+    const chordSeq = [
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [174.61, 220.00, 261.63, 349.23], // Fmaj7
+      [196.00, 246.94, 293.66, 392.00]  // G6
+    ];
+
+    function triggerSynthStep() {
+      if (!audioCtx || !isPlaying) return;
+      const now = audioCtx.currentTime;
+      const chord = chordSeq[Math.floor(stepIdx / 4) % chordSeq.length];
+      const note = chord[stepIdx % chord.length] * (stepIdx % 8 === 0 ? 1 : 2);
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(note, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.035, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.9);
+      stepIdx++;
+    }
+
+    function startPlayback() {
+      if (isPlaying) return;
+      isPlaying = true;
+      togglePlayBtn.textContent = "Tạm dừng";
+
+      if (bgMusicEl) {
+        bgMusicEl.currentTime = currentTimeSec;
+        bgMusicEl.play().catch(() => {});
+      } else {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        triggerSynthStep();
+        synthTimer = setInterval(triggerSynthStep, 420);
+      }
+    }
+
+    function pausePlayback() {
+      isPlaying = false;
+      togglePlayBtn.textContent = "Phát nhạc";
+      if (bgMusicEl) bgMusicEl.pause();
+      if (synthTimer) {
+        clearInterval(synthTimer);
+        synthTimer = null;
+      }
+    }
+
+    togglePlayBtn.addEventListener("click", () => {
+      if (isPlaying) pausePlayback();
+      else startPlayback();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      currentTimeSec = 0;
+      stepIdx = 0;
+      if (bgMusicEl) bgMusicEl.currentTime = 0;
+      updateLyrics(0, true);
+      startPlayback();
+    });
+
+    function formatTime(s) {
+      const m = Math.floor(s / 60);
+      const sec = Math.floor(s % 60);
+      return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+    }
+
+    // =========================================================================
+    // 3. MÃ NGUỒN CUỘN KIỂU VIDEO 1 (malaria.py)
+    // =========================================================================
+    const rawCodeLines = [
+      "def levels():",
+      "    har = mask > 0.5",
+      "    pct = np.zeros_like(u)",
+      "    pct[har] = np.argsort(np.argsort(u[har])) / (har.sum() - 1)",
+      "    level = np.where(har, 0.30 + 0.66 * pct ** 1.3, 0.0)",
+      "    want = level * (1 + 1.4 * (LUPA - LUPA_HIDE) / (LUPA_WIDE + 0.05))",
+      "    return np.clip(want, 0.02, 1.15) * (LUPA > 0.02).astype(np.float32)",
+      "",
+      "WANT = levels()",
+      "def inside(poly, x, y):",
+      "    poly = np.asarray(poly, float)",
+      "    xp, yp = poly[:, 0], poly[:, 1]",
+      "    n = len(poly)",
+      "    wn = np.zeros_like(x, dtype=np.int32)",
+      "    for i in range(n):",
+      "        j = (i + 1) % n",
+      "        c1 = (yp[i] <= y) & (yp[j] > y)",
+      "        c2 = (yp[j] <= y) & (yp[i] > y)",
+      "        dx = xp[j] - xp[i]",
+      "        dy = yp[j] - yp[i]",
+      "        hit = (x - xp[i]) * dy < dx * (y - yp[i])",
+      "        wn += np.where(c1 & hit, 1, 0) - np.where(c2 & ~hit, 1, 0)",
+      "    return wn != 0",
+      "",
+      "def edges(lum, on):",
+      "    p = np.pad(lum, 1, mode='edge')",
+      "    gx = 0.5 * (p[1:-1, 2:] - p[1:-1, :-2])",
+      "    gy = 0.5 * (p[2:, 1:-1] - p[:-2, 1:-1])",
+      "    return np.hypot(gx, gy) * on",
+      "",
+      "def figure(t):",
+      "    amp = WIND_FX",
+      "    ph = TAU * (1.4 * u + 0.9 * v - t / PERIOD)",
+      "    dx = amp * FREE * (0.65 + np.sin(ph) * 0.35)",
+      "    dy = amp * FREE * (0.45 * np.sin(ph - 1.0))",
+      "    sx = np.clip(np.round(xx + dx), 0, CW - 1).astype(int)",
+      "    sy = np.clip(np.round(yy + dy), 0, CH - 1).astype(int)",
+      "    inside = mask > 0.45",
+      "    return sx, sy, inside",
+      "",
+      "def make_field():",
+      "    rng = np.random.default_rng(41)",
+      "    depth = rng.random(N_BLADES)",
+      "    top = H * HORIZON",
+      "    y = top + depth * (H * 2 - CH * top)",
+      "    order = np.argsort(y)",
+      "    y, depth = y[order], depth[order]",
+      "    tall = CH * (1.0 + 1.5 * depth ** 2) * (0.45 + rng.random(N_BLADES) * 0.35)",
+      "    return dict(x=rng.uniform(-20, W + 20, N_BLADES), y=y, depth=depth, tall=tall)",
+      "",
+      "def stars(t, flares):",
+      "    a = STARS",
+      "    tw = 0.55 + 0.45 * np.sin(a['rate'] * t + a['phase'])",
+      "    k = (a['glow'] * tw).astype(int)",
+      "    g = np.where(k > 0, np.where(u > 0.3, c('+'), c('.')), c(' '))",
+      "    return g, flares"
+    ];
+
+    function highlightPython(line) {
+      const escaped = line
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      if (/^\s*#/.test(escaped)) return `<span class="cm">${escaped}</span>`;
+      return escaped
+        .replace(/\b(def|return|for|in|if|else|and|or|not)\b/g, '<span class="kw">$1</span>')
+        .replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)\s*(?=\()/g, '<span class="fn">$1</span>')
+        .replace(/('[^']*'|"[^"]*")/g, '<span class="str">$1</span>')
+        .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="num">$1</span>');
+    }
+
+    const codeStream = document.getElementById("codeStream");
+    const totalCodeLines = 195;
+    for (let i = 0; i < totalCodeLines; i++) {
+      const template = rawCodeLines[i % rawCodeLines.length];
+      const row = document.createElement("div");
+      row.className = "code-line";
+      row.innerHTML = `<span class="ln">${62 + i}</span><span>${highlightPython(template)}</span>`;
+      codeStream.appendChild(row);
+    }
+
+    // =========================================================================
+    // 4. HÌNH BÓNG CHIẾN BINH + ÁO CHOÀNG ĐỎ + KIẾM BẰNG HẠT/KÝ TỰ ASCII
+    // =========================================================================
+    const canvas = document.getElementById("asciiCanvas");
+    const ctx = canvas.getContext("2d");
+    const hudLeft = document.getElementById("hudLeft");
+    const hudRight = document.getElementById("hudRight");
+
+    function resizeAsciiCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeAsciiCanvas);
+    resizeAsciiCanvas();
+
+    // Tạo tập điểm tạo hình chiến binh cầm kiếm, mũ/vương miện và áo choàng đỏ
+    const spritePoints = [];
+    function buildWarriorPoints() {
+      spritePoints.length = 0;
+      const step = 6;
+      const w = 360;
+      const h = 420;
+
+      // Vẽ hình mẫu lên offscreen canvas để lấy điểm hạt
+      const off = document.createElement("canvas");
+      off.width = w;
+      off.height = h;
+      const octx = off.getContext("2d");
+      octx.fillStyle = "#000";
+      octx.fillRect(0, 0, w, h);
+
+      // Mũ giáp / đỉnh đầu (trắng/bạc)
+      octx.fillStyle = "#ffffff";
+      octx.beginPath();
+      octx.moveTo(175, 48);
+      octx.lineTo(192, 74);
+      octx.lineTo(205, 96);
+      octx.lineTo(164, 96);
+      octx.closePath();
+      octx.fill();
+
+      // Thân giáp & vai (xám bạc)
+      octx.fillStyle = "#cbd5e1";
+      octx.beginPath();
+      octx.moveTo(168, 98);
+      octx.lineTo(206, 102);
+      octx.lineTo(214, 152);
+      octx.lineTo(162, 165);
+      octx.lineTo(148, 230);
+      octx.lineTo(126, 330);
+      octx.lineTo(146, 334);
+      octx.lineTo(174, 240);
+      octx.lineTo(198, 332);
+      octx.lineTo(218, 326);
+      octx.lineTo(196, 210);
+      octx.closePath();
+      octx.fill();
+
+      // Thanh kiếm chéo sang trái dưới
+      octx.strokeStyle = "#e2e8f0";
+      octx.lineWidth = 6;
+      octx.beginPath();
+      octx.moveTo(162, 198);
+      octx.lineTo(94, 292);
+      octx.stroke();
+
+      // Áo choàng đỏ bay về bên phải
+      octx.fillStyle = "#ff2a2a";
+      octx.beginPath();
+      octx.moveTo(192, 105);
+      octx.quadraticCurveTo(255, 130, 315, 225);
+      octx.quadraticCurveTo(265, 255, 196, 175);
+      octx.closePath();
+      octx.fill();
+
+      const img = octx.getImageData(0, 0, w, h).data;
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const idx = (y * w + x) * 4;
+          const r = img[idx];
+          const g = img[idx + 1];
+          const b = img[idx + 2];
+          if (r > 40 || g > 40 || b > 40) {
+            const isRed = r > g + 60;
+            spritePoints.push({
+              bx: x - w * 0.5,
+              by: y - h * 0.52,
+              isRed,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+      }
+    }
+    buildWarriorPoints();
+
+    const glyphs = ["#", "*", "+", "x", ":", ".", "/", "\\", "="];
+    let lastFrameTime = performance.now();
+    let codeScrollY = 0;
+
+    function renderLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (isPlaying) {
+        currentTimeSec += dt;
+        if (currentTimeSec >= totalDurationSec) {
+          currentTimeSec = 0;
+        }
+        codeScrollY += dt * 32;
+        updateLyrics(currentTimeSec);
+      } else {
+        // Khi tạm dừng vẫn cho gió thổi nhẹ để khung hình sống động
+        codeScrollY += dt * 6;
+      }
+
+      // Cập nhật đồng hồ và chỉ số HUD
+      timeDisplay.textContent = `${formatTime(currentTimeSec)} / ${formatTime(totalDurationSec)}`;
+      hudRight.textContent = `t ${currentTimeSec.toFixed(2)}s`;
+
+      const windVal = Math.abs(Math.sin(currentTimeSec * 0.85) * 18).toFixed(0).padStart(2, "0");
+      const petalsVal = Math.round(255 + Math.sin(currentTimeSec * 1.4) * 35);
+      const lettersVal = (7320 + Math.floor(currentTimeSec * 12)).toLocaleString("en-US");
+      hudLeft.innerHTML =
+        `<div>wind &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${windVal}</div>` +
+        `<div>petals &nbsp;&nbsp;${petalsVal}</div>` +
+        `<div>letters &nbsp;${lettersVal}</div>`;
+
+      // Cuộn mã nguồn bên dưới
+      const maxScroll = Math.max(1, codeStream.scrollHeight - 160);
+      const yOffset = -(codeScrollY % maxScroll);
+      codeStream.style.transform = `translateY(${yOffset}px)`;
+
+      // Vẽ hình ASCII + hạt
+      const cw = canvas.clientWidth;
+      const ch = canvas.clientHeight;
+      ctx.clearRect(0, 0, cw, ch);
+
+      const cx = cw * 0.5;
+      const cy = ch * 0.52;
+      const scale = Math.min(cw / 420, ch / 430, 1.15);
+
+      ctx.font = `${Math.max(9, Math.round(9.5 * scale))}px monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < spritePoints.length; i++) {
+        const p = spritePoints[i];
+        const windWave = Math.sin(currentTimeSec * 2.4 + p.by * 0.03 + p.phase);
+        const capeFactor = p.isRed ? Math.max(0.2, (p.bx + 40) / 150) : 0.12;
+        const dx = windWave * 9 * capeFactor;
+        const dy = Math.cos(currentTimeSec * 2.0 + p.phase) * 2.2 * capeFactor;
+
+        const px = cx + (p.bx + dx) * scale;
+        const py = cy + (p.by + dy) * scale;
+
+        const glyphIdx =
+          (Math.floor(currentTimeSec * 12 + i * 0.37) % glyphs.length + glyphs.length) %
+          glyphs.length;
+
+        if (p.isRed) {
+          ctx.fillStyle = i % 3 === 0 ? "#ff3b30" : "#e11d48";
+        } else {
+          ctx.fillStyle = i % 4 === 0 ? "#f8fafc" : "#94a3b8";
+        }
+
+        ctx.fillText(glyphs[glyphIdx], px, py);
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    requestAnimationFrame(renderLoop);
+  </script>
+</body>
+</html>
